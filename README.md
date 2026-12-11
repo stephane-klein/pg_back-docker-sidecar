@@ -4,7 +4,7 @@ Initially, in this repository I wanted to test the implementation of [pg_back](h
 
 And gradually, I changed the objective of this project. Now it contains
 
-- source code to build a Docker Sidecar image named [`stephaneklein/pg_back-docker-sidecar`](https://hub.docker.com/repository/docker/stephaneklein/pg_back-docker-sidecar/general)
+- source code to build a Docker Sidecar image named [`ghcr.io/gibbon-lab/pg_back-docker-sidecar`](https://github.com/orgs/gibbon-lab/packages/container/package/pg_back-docker-sidecar)
 - a step-by-step tutorial that presents all aspects of using this container
 - a workspace that allows me to contribute to the upstream `pg_back` project: [`./src/`](./src/)
 
@@ -16,7 +16,7 @@ Here's an example of a `docker-compose.yml` for using `pg_back-docker-sidecar` i
 
 For more information about the role and usage of `pg_back-docker-sidecar` environment variables, you can consult the content of the [`pg_back.conf.tmpl`](https://github.com/stephane-klein/pg_back-docker-sidecar/blob/main/pg_back.conf.tmpl) file.
 
-You can select the PostgreSQL version that will be used by *pg_back* by specifying the version number in the `POSTGRES_VERSION` environment variable, for example `POSTGRES_VERSION=16` (the `stephaneklein/pg_back-docker-sidecar` Docker image supports PostgreSQL versions `15`, `16`, `17`, `18`, and `19`, and defaults to `19`).
+You can select the PostgreSQL version that will be used by *pg_back* by specifying the version number in the `POSTGRES_VERSION` environment variable, for example `POSTGRES_VERSION=16` (the `ghcr.io/gibbon-lab/pg_back-docker-sidecar` Docker image supports PostgreSQL versions `15`, `16`, `17`, `18`, and `19`, and defaults to `19`).
 
 The `pg_dump` client must be at least as recent as the server, so the default
 covers every server up to 19. Set `POSTGRES_VERSION` to the server's major
@@ -43,7 +43,7 @@ services:
       start_period: 30s
 
   pg_back:
-    image: stephaneklein/pg_back-docker-sidecar
+    image: ghcr.io/gibbon-lab/pg_back-docker-sidecar
     restart: no
     environment:
       POSTGRES_VERSION: 19

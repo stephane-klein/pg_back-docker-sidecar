@@ -28,7 +28,7 @@ jobs:
           file: ./Dockerfile
           push: false
           platforms: linux/amd64,linux/arm64
-          tags: stephaneklein/pg_back-docker-sidecar:${{ steps.tag.outputs.docker_tag }}
+          tags: ghcr.io/gibbon-lab/pg_back-docker-sidecar:${{ steps.tag.outputs.docker_tag }}
 
   docker_backup_test:
     runs-on: ubuntu-latest

@@ -1,13 +1,12 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=${BUILDPLATFORM:-linux/amd64} golang:1.24.2-alpine3.21 AS build-stage
+FROM --platform=${BUILDPLATFORM:-linux/amd64} golang:1.26-alpine3.22 AS build-stage
 
-ARG TARGETPLATFORM
-ARG BUILDPLATFORM
-ARG TARGETOS
-ARG TARGETARCH
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
 
 ARG SUPERCRONIC_VERSION=0.2.33
+ARG PG_BACK_VERSION=2.6.0
 
 RUN apk add --no-cache git zip curl \
 # Install supercronic
@@ -16,22 +15,34 @@ RUN apk add --no-cache git zip curl \
 
 WORKDIR /go
 
+RUN git clone --depth 1 --branch "v${PG_BACK_VERSION}" https://github.com/orgrim/pg_back.git \
+ && cd pg_back \
+ && CGO_ENABLED=0 go build -ldflags="-w -s" -o /go/bin/pg_back .
 
-RUN git clone --branch master https://github.com/orgrim/pg_back.git
-RUN cd pg_back && git checkout v2.6.0 && CGO_ENABLED=0 go build -ldflags="-w -s" -o /go/bin/pg_back
+# Alpine stopped packaging postgresql15-client after v3.20: the binaries are
+# taken from that branch and run against the libpq of the runtime image.
+FROM alpine:3.20 AS pg15
 
-FROM alpine:3.21
+RUN apk add --no-cache postgresql15-client
 
-# pg_back need pg_dump, then PostgreSQL client packages are installed
-# Multiple PostgreSQL versions are provided because for example a backup
-# made with Postgres17 cannot be restored on an instance running version 16
-RUN apk add --no-cache \
-    bash=5.2.37-r0 \
-    gomplate=4.2.0-r5 \
-    aws-cli=2.22.10-r0 \
-    postgresql17-client=17.5-r0 \
-    postgresql16-client=16.9-r0 \
-    postgresql15-client=15.13-r0
+FROM alpine:3.22
+
+# pg_back needs pg_dump, and pg_dump can only dump a server of the same or of
+# an older major version: one PostgreSQL client is installed per supported
+# version and entrypoint.sh exposes the one selected by POSTGRES_VERSION.
+# postgresql18-client and postgresql19-client are only packaged in edge until
+# they land in a stable branch.
+RUN echo "@edge https://dl-cdn.alpinelinux.org/alpine/edge/main" >> /etc/apk/repositories \
+ && apk add --no-cache \
+    bash \
+    gomplate \
+    aws-cli \
+    postgresql16-client \
+    postgresql17-client \
+    postgresql18-client@edge \
+    postgresql19-client@edge
+
+COPY --from=pg15 /usr/libexec/postgresql15 /usr/libexec/postgresql15
 
 COPY --from=build-stage --chmod=0755 /tmp/supercronic /usr/local/bin/supercronic
 COPY --from=build-stage --chmod=0755 /go/bin/pg_back /usr/local/bin/pg_back

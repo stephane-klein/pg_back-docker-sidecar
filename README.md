@@ -16,7 +16,12 @@ Here's an example of a `docker-compose.yml` for using `pg_back-docker-sidecar` i
 
 For more information about the role and usage of `pg_back-docker-sidecar` environment variables, you can consult the content of the [`pg_back.conf.tmpl`](https://github.com/stephane-klein/pg_back-docker-sidecar/blob/main/pg_back.conf.tmpl) file.
 
-You can select the PostgreSQL version that will be used by *pg_back* by specifying the version number in the `POSTGRES_VERSION` environment variable, for example `POSTGRES_VERSION=17` (the `stephaneklein/pg_back-docker-sidecar` Docker image supports PostgreSQL versions `15`, `16`, and `17`).
+You can select the PostgreSQL version that will be used by *pg_back* by specifying the version number in the `POSTGRES_VERSION` environment variable, for example `POSTGRES_VERSION=17` (the `stephaneklein/pg_back-docker-sidecar` Docker image supports PostgreSQL versions `15`, `16`, `17`, `18`, and `19`).
+
+The `pg_dump` client must always be at least as recent as the server, so
+`POSTGRES_VERSION` has to match the major version of the PostgreSQL server you
+back up. The container refuses to start when the requested version is not
+available.
 
 ```
 services:
@@ -91,6 +96,13 @@ $ source .envrc
 ```sh
 $ mise install
 $ docker compose build
+```
+
+The playground runs PostgreSQL 17 by default. To run it against another
+supported major version, export `POSTGRES_VERSION` before `docker compose`:
+
+```sh
+$ POSTGRES_VERSION=19 docker compose up
 ```
 
 ### Start or restart the playground test scenario

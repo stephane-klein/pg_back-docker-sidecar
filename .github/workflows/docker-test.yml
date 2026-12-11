@@ -29,3 +29,55 @@ jobs:
           push: false
           platforms: linux/amd64,linux/arm64
           tags: stephaneklein/pg_back-docker-sidecar:${{ steps.tag.outputs.docker_tag }}
+
+  docker_backup_test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres_version: [ "15", "16", "17", "18", "19" ]
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: docker build --tag pg_back-docker-sidecar:test .
+
+      - name: Check the PostgreSQL client selected by POSTGRES_VERSION
+        run: |
+          docker run --rm \
+            --env POSTGRES_VERSION=${{ matrix.postgres_version }} \
+            pg_back-docker-sidecar:test pg_dump --version | tee pg_dump_version.txt
+          grep -F "(PostgreSQL) ${{ matrix.postgres_version }}." pg_dump_version.txt
+
+      - name: Backup a PostgreSQL ${{ matrix.postgres_version }} database
+        run: |
+          set -euo pipefail
+          docker network create backup-test
+          docker run --detach --name postgres --network backup-test \
+            --env POSTGRES_PASSWORD=password \
+            --env POSTGRES_DB=postgres \
+            postgres:${{ matrix.postgres_version }}
+          for _ in $(seq 1 60); do
+            docker exec postgres pg_isready --username postgres && break
+            sleep 1
+          done
+
+          mkdir -p backups
+          docker run --rm --network backup-test \
+            --env POSTGRES_VERSION=${{ matrix.postgres_version }} \
+            --env POSTGRES_HOST=postgres \
+            --env POSTGRES_PORT=5432 \
+            --env POSTGRES_USER=postgres \
+            --env POSTGRES_DB=postgres \
+            --env POSTGRES_PASSWORD=password \
+            --env DISABLE_CRON=true \
+            --volume "${PWD}/backups:/var/backups/postgresql" \
+            pg_back-docker-sidecar:test /usr/local/bin/pg_back
+
+          dump="$(ls backups/postgres_*.dump | head -1)"
+          ls -l backups
+          docker run --rm \
+            --env POSTGRES_VERSION=${{ matrix.postgres_version }} \
+            --volume "${PWD}/backups:/backups:ro" \
+            pg_back-docker-sidecar:test pg_restore --list "/backups/${dump#backups/}"

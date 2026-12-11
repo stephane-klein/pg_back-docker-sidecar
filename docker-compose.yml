@@ -1,6 +1,6 @@
 services:
   postgres1:
-    image: postgres:17
+    image: postgres:${POSTGRES_VERSION:-17}
     restart: unless-stopped
     ports:
       - 5432
@@ -16,7 +16,7 @@ services:
       start_period: 30s
 
   postgres2:
-    image: postgres:17
+    image: postgres:${POSTGRES_VERSION:-17}
     restart: no
     ports:
       - 5432
@@ -54,7 +54,7 @@ services:
     image: stephaneklein/pg_back-docker-sidecar
     restart: no
     environment:
-      POSTGRES_VERSION: 17
+      POSTGRES_VERSION: ${POSTGRES_VERSION:-17}
       POSTGRES_HOST: postgres1
       POSTGRES_PORT: 5432
       POSTGRES_USER: postgres
@@ -93,7 +93,7 @@ services:
     restart: no
     environment:
       DISABLE_CRON: "true"
-      POSTGRES_VERSION: 17
+      POSTGRES_VERSION: ${POSTGRES_VERSION:-17}
       POSTGRES_HOST: postgres2
       POSTGRES_PORT: 5432
       POSTGRES_USER: postgres

@@ -50,7 +50,7 @@ COPY --from=build-stage --chmod=0755 /go/bin/pg_back /usr/local/bin/pg_back
 COPY ./pg_back.conf.tmpl /pg_back.conf.tmpl
 COPY --chmod=0755 ./entrypoint.sh /entrypoint.sh
 
-ENV POSTGRES_VERSION=17
+ENV POSTGRES_VERSION=19
 ENV POSTGRES_HOST="postres"
 ENV POSTGRES_PORT="5432"
 ENV POSTGRES_USER="postgres"

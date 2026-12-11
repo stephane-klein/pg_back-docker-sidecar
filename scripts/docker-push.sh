@@ -3,4 +3,4 @@ set -e
 
 cd "$(dirname "$0")/../"
 
-docker push stephaneklein/pg_back-docker-sidecar:latest
+docker push ghcr.io/gibbon-lab/pg_back-docker-sidecar:latest
